@@ -1,6 +1,6 @@
 ---
 name: prism
-description: Work in Prism, MisoncoTech's project management app (workspaces, projects, tasks, subtasks, dependencies, sprints, kanban boards, time tracking, automations, meetings, polls, notifications, search, customers/CRM with contacts, notes and CSV/Excel import, and the workspace noticeboard of announcements and incidents) through the `prism` CLI or the Prism MCP tools (list_tasks, get_board, create_task, list_customers...). Use when the user mentions Prism or asks to list, create, update, move, assign, comment on or close tasks, check a sprint or board, log time, take meeting notes, manage or import customers, or post or resolve noticeboard incidents in Prism, and to install, log in to, configure or troubleshoot the prism CLI or its MCP server.
+description: Work in Prism, MisoncoTech's project management app (workspaces, projects, tasks, subtasks, dependencies, sprints, kanban boards, time tracking, automations and workflows (triggers, steps, runs, connections), meetings, polls, notifications, search, customers/CRM with contacts, notes and CSV/Excel import, and the workspace noticeboard of announcements and incidents) through the `prism` CLI or the Prism MCP tools (list_tasks, get_board, create_task, list_customers...). Use when the user mentions Prism or asks to list, create, update, move, assign, comment on or close tasks, check a sprint or board, log time, build, publish, run or debug workflows, take meeting notes, manage or import customers, or post or resolve noticeboard incidents in Prism, and to install, log in to, configure or troubleshoot the prism CLI or its MCP server.
 ---
 
 # Prism
@@ -18,7 +18,7 @@ Prism is reached in two ways. Both act as the signed-in user, against the produc
 2. **No MCP tools, but you can run shell commands**: use the CLI with `--json`.
 3. **The task needs something MCP does not cover**: use the CLI. That includes workspaces, column and sprint
    management, attachments, CSV exports, customer imports and deletions, editing or deleting noticeboard entries,
-   project templates saved from a project, changing a project's teams (`prism project update --team`,
+   project templates saved from a project, pausing, testing or deleting workflows and their connections, changing a project's teams (`prism project update --team`,
    `prism team projects`), tokens, sessions and raw API calls (`prism api`).
 4. **A write tool you need is missing**: the server may run with `--read-only`, which is the default of this
    plugin. Use the CLI for the write, or ask the user to enable writes (see [references/mcp.md](references/mcp.md)).
@@ -75,10 +75,11 @@ prism noticeboard list -w $WS --kind incident --status open --json         # ope
 prism task to-review -w $WS --json --fields id,key,title,reviewers           # my review queue
 prism task review approve PRM-12                 # or: prism task review changes PRM-12 -m "Add tests"
 prism github runs -p $P --status failure --json  # GitHub Actions; logs: prism github log <run> <job>
+prism workflow runs "Notify releases" -w $WS --status failed --json   # workflows; trace: prism workflow run-show <run>
 ```
 
 Commands follow `prism <resource> <action>`. For full recipes, see [references/cli.md](references/cli.md):
-subtasks, dependencies, recurrence, bulk changes, views, review, automations, sprints, roadmaps, GitHub Actions,
+subtasks, dependencies, recurrence, bulk changes, views, review, automations, workflows (definitions, runs, export/import, connections), sprints, roadmaps, GitHub Actions,
 meetings, polls, customers (contacts, notes, import, export), the noticeboard, exports and `prism api`. When unsure, `prism schema` lists every command with its flags, scopes and output fields.
 
 ## 5. MCP essentials

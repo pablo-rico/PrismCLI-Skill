@@ -1,7 +1,7 @@
 # Prism skills for Claude and Codex
 
 Lets Claude (Claude Code, Claude Desktop, claude.ai) and OpenAI Codex work in [Prism](https://prism.misoncotech.com):
-projects, tasks, subtasks, dependencies, sprints, boards, time tracking, automations, meetings, notifications,
+projects, tasks, subtasks, dependencies, sprints, boards, time tracking, automations, workflows, meetings, notifications,
 customers (CRM) and the workspace noticeboard.
 
 The `prism` plugin contains:

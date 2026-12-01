@@ -170,9 +170,66 @@ prism template save -p $P --name "Client onboarding" --include-tasks -q
 
 prism automation create "Thank on done" -p $P --trigger status_changed --trigger-config to_category=done \
   --action 'add_comment:{"content":"Thanks!"}' -q
-prism automation runs "Thank on done" -p $P --json --fields created_at,status,task_title,error
+prism automation list -p $P --json --fields name,last_run_at,last_run_status   # last run only; history: prism workflow runs
 prism automation update "Thank on done" -p $P --disable
 ```
+
+Automations are the project-scoped view of workflows: `prism automation` keeps working, and each automation is
+also a workflow (`prism workflow list --project $P`, `prism workflow runs <name>`).
+
+## Workflows
+
+A workflow belongs to a workspace: a trigger, optional trigger filters and a tree of steps (Prism actions,
+external services, control flow, JavaScript). `project_ids` limits project triggers (`[]` = every project).
+Editing changes the **draft**; `publish` freezes it into a numbered version that runs use. Statuses: `draft`,
+`active`, `paused`, `paused_plan`, `paused_failures` (`resume` reactivates). Writes need `workflows:write`.
+Reference a workflow by name, ID or ID prefix in the workspace. Runs are executed by a worker, so their effects are
+not in the response of the change that triggered them.
+
+Minimal file for `create --from-file` / `import` (the same shape `export` prints):
+
+```json
+{"name": "Notify releases", "description": "", "project_ids": [],
+ "definition": {
+   "trigger": {"type": "task.status_changed", "config": {"to_category": "done"},
+               "filters": [{"type": "has_tag", "config": {"tag": "release"}}]},
+   "steps": [{"id": "s1", "type": "task.add_comment", "config": {"content": "Shipped {{trigger.task.title}}"}},
+             {"id": "s2", "type": "notify.users", "config": {"notify_assignees": true, "message": "{{trigger.task.key}} is done"}}]}}
+```
+
+Step `id`s are unique (`^[a-zA-Z0-9_-]{1,40}$`); children go in `then`/`else` (`condition`, `approval`), `do`
+(`for_each`) and `on_failure`. Task triggers, filters and steps take the automation configs (`has_tag {tag}`,
+`task.set_due_date {offset_days}`, `notify.users {user_ids?, notify_assignees?, message?}`). IDs inside configs
+must be full IDs. The full catalog (triggers with their variables, steps, filters, condition ops):
+`prism api /workflows/catalog`. External steps, `code.js`, `schedule.cron` and `webhook` need an advanced plan.
+
+```bash
+prism workflow list -w $WS --status active --json --fields id,name,status,trigger_type,last_run
+prism workflow list -w $WS --project $P             # only the workflows that run on that project
+W=$(prism workflow create -w $WS --from-file wf.json -q)          # a draft; --name, --description, --project override
+prism workflow test $W --resource $T                 # dry run of the DRAFT on a task: prints the step trace
+prism workflow publish $W                            # INVALID_WORKFLOW (exit 6): details[] has path + message
+prism workflow update $W --from-file wf.json         # PATCH; definition replaces the whole draft
+prism workflow run "Weekly report" -w $WS --input '{"week":42}' -q   # manual trigger only; @file or @- also work
+prism workflow runs $W --status failed --json --fields id,error,created_at
+prism workflow run-show $RUN                         # run + step trace; --json adds inputs, outputs, trigger_data
+prism workflow retry $RUN --from-step s2             # cancel <run> --yes only when the user asked
+prism workflow versions $W && prism workflow restore $W 3 --yes   # restore replaces the draft
+prism workflow export $W > wf.json                   # {name, description, project_ids, definition}
+prism workflow import wf.json -w $OTHER --project Web --publish   # other workspace: override project_ids
+prism workflow webhook $W --json                     # inbound URL + secret, shown only once (rotates)
+prism workflow usage -w $WS                          # active workflows, runs this month, external emails today
+
+# Connections: encrypted credentials of external steps (slack, teams, discord: the https webhook URL; http_header)
+echo "$SLACK_URL" | prism workflow connections create -w $WS --type slack --name "#releases" --secret -
+echo "Bearer $API_TOKEN" | prism workflow connections create -w $WS --type http_header --name "Deploy API" \
+  --header-name Authorization --secret -
+prism workflow connections list -w $WS --json        # secrets are never returned: hint shows the end
+prism workflow connections test "#releases" -w $WS
+```
+
+Errors: `WORKFLOW_NOT_PUBLISHED` / `WORKFLOW_NOT_MANUAL` / `RUN_NOT_CANCELLABLE` (409, exit 6),
+`LIMIT_EXCEEDED` (`max_active_workflows`) and `PLAN_FEATURE_UNAVAILABLE` (403, exit 5).
 
 ## Customers (CRM)
 

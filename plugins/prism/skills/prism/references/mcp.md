@@ -94,6 +94,21 @@ Parameters marked * are required. Scope is the personal access token scope the t
 | `list_github_pulls` | read | project_id, state, limit | Pull requests with checks and linked task keys |
 | `get_task_github` / `link_task_github` / `unlink_task_github` | read / tasks:write | task_id* (+ pull_request or branch, repository_id / link_id*) | A task's issue, PRs, branches and commits |
 
+### Workflows (scope `read` / `workflows:write`)
+
+`workflow_id` accepts an ID, prefix or exact name, looked up in `workspace_id` (default: the CLI context).
+
+| Tool | Scope | Parameters | Use |
+|---|---|---|---|
+| `list_workflows` | read | workspace_id, project_id, status, trigger, q, limit | Workflows with status, trigger, projects, last run (no definitions) |
+| `get_workflow` | read | workspace_id, workflow_id* | Workflow with its draft `definition` and published version |
+| `create_workflow` | workflows:write | workspace_id, workflow* | Draft from the API body `{name, description, project_ids, definition: {trigger, steps}}` |
+| `update_workflow` | workflows:write | workspace_id, workflow_id*, workflow* | Fields to change; `definition` replaces the whole draft |
+| `publish_workflow` | workflows:write | workspace_id, workflow_id* | Draft to a new version; `INVALID_WORKFLOW` lists `details[]` (path, message) |
+| `run_workflow` | workflows:write | workspace_id, workflow_id*, input | Queues a run of a published `manual` workflow; input is `trigger.input` |
+| `list_workflow_runs` | read | workspace_id, workflow_id*, status, limit | Runs, newest first, without steps |
+| `get_workflow_run` | read | run_id* | Run with the step trace (input, output, error), trigger_data, approval |
+
 ### Customers (CRM) and noticeboard
 
 `customer_id` accepts an ID, prefix, exact name or tax ID; `entry_id` an ID, prefix or exact title. Both are
@@ -116,7 +131,8 @@ looked up in `workspace_id` (default: the CLI context).
 
 **Not available over MCP** (use the CLI): workspaces and members, column and sprint management, roadmap editing, attachments,
 custom field definitions, CSV exports, customer imports and deletions, editing or deleting noticeboard entries,
-saving a project as a template, tokens and sessions, and raw API calls.
+saving a project as a template, pausing, testing, deleting, restoring or exporting workflows, retrying or cancelling
+runs, workflow connections, tokens and sessions, and raw API calls.
 
 ## Typical flows
 
@@ -132,6 +148,8 @@ saving a project as a template, tokens and sessions, and raw API calls.
 - **Sprint status**: `get_board`, or `list_statuses` for the counts per column.
 - **Log work**: `log_time` with `duration: "1h30m"` and a note, then `add_comment` if the user wants a summary.
 - **Customer follow-up**: `get_customer` (by name or tax ID), then `add_customer_note` with what was agreed.
+- **A failing workflow**: `list_workflows` with `status`, then `list_workflow_runs` with `status: "failed"` and
+  `get_workflow_run` to read the failed step's error.
 - **Incident to task**: `list_noticeboard` with `kind: "incident"`, `status: "open"`, then
   `create_task_from_incident` in the project the user names.
 
@@ -141,7 +159,7 @@ saving a project as a template, tokens and sessions, and raw API calls.
 |---|---|
 | (none) | Read and write tools of every toolset, without the delete tools |
 | `--read-only` | Read tools only. This plugin registers the server this way |
-| `--toolsets a,b` | Only these groups: `context`, `projects`, `tasks`, `automations`, `sprints`, `meetings`, `notifications`, `search`, `activity`, `customers`, `noticeboard` |
+| `--toolsets a,b` | Only these groups: `context`, `projects`, `tasks`, `automations`, `workflows`, `sprints`, `meetings`, `notifications`, `search`, `activity`, `customers`, `noticeboard`, `roadmaps`, `github` |
 | `--allow-destructive` | Also the delete tools. Not compatible with `--read-only` |
 
 `prism mcp tools [same flags]` lists what the server would register, with the kind and scope of each tool.
@@ -209,8 +227,12 @@ prism auth tokens create --name claude-all   --scope read --scope write --expire
 | notifications | `read` | `notifications:write` |
 | customers | `read` | `customers:write` |
 | noticeboard | `read` | `noticeboard:write` (`create_task_from_incident`: `tasks:write`) |
+| workflows | `read` | `workflows:write` |
+| roadmaps | `read` | `tasks:write` |
+| github | `read` | `projects:write` (`link_task_github`, `unlink_task_github`: `tasks:write`) |
 
-`write` expands to every `*:write` scope when the token is created, so a `write` token created before customers
-and the noticeboard existed lacks `customers:write` and `noticeboard:write`: create a new one.
+`write` expands to every `*:write` scope when the token is created, so a `write` token created before customers,
+the noticeboard or workflows existed lacks `customers:write`, `noticeboard:write` or `workflows:write`: create a new
+one.
 
 Never write a token into a file that is committed (for example a project `.mcp.json`).
