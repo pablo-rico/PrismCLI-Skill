@@ -3,7 +3,7 @@
     "prism": {
       "type": "stdio",
       "command": "prism",
-      "args": ["mcp", "serve", "--read-only"]
+      "args": ["mcp", "serve", "--read-only", "--write-toolsets", "plans"]
     }
   }
 }

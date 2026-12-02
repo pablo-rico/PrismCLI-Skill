@@ -231,6 +231,34 @@ prism workflow connections test "#releases" -w $WS
 Errors: `WORKFLOW_NOT_PUBLISHED` / `WORKFLOW_NOT_MANUAL` / `RUN_NOT_CANCELLABLE` (409, exit 6),
 `LIMIT_EXCEEDED` (`max_active_workflows`) and `PLAN_FEATURE_UNAVAILABLE` (403, exit 5).
 
+## Plans
+
+Markdown plans of a project, written by agents or people, optionally linked to a task. Their `- [ ]` checkboxes
+are the steps (not those inside fenced code); every title/body change is a version; `revision` grows on every
+write and protects against overwriting someone else's change. Writes need `plans:write` (or `tasks:write`);
+reviews are for people only (a request that declares an agent gets 403 `AGENT_PLAN_AGENT_REVIEW`). The CLI
+declares the agent from `PRISM_AGENT`, `AI_AGENT`, `CLAUDECODE`, Codex or Cursor variables.
+
+```bash
+prism project link Website                    # writes .prism.yaml (workspace, project) at the repo root
+prism plan push plan.md --task PRM-12         # create (front-matter gets prism_plan, revision, version, project)
+prism plan push plan.md                       # later: a new version of the same plan
+prism plan list --status in_review,in_progress --json --fields id,title,status,steps_done,steps_total
+prism plan show 3f2a                          # details, last review comment, steps (n) and body
+prism plan step check 3f2a 2                  # step 2 done; uncheck to undo
+prism plan submit 3f2a                        # in_review: reviewers are notified
+prism plan status 3f2a in_progress            # 422 AGENT_PLAN_APPROVAL_REQUIRED until approved, if the project asks
+prism plan status 3f2a done
+prism plan create --template spec "Billing export"   # templates: prism plan templates
+prism plan pull 3f2a -O plan.prism.md         # a fresh copy (409 conflict: merge into it, then push)
+prism plan versions 3f2a; prism plan show 3f2a --version 2
+prism plan approve 3f2a | prism plan changes 3f2a -m "Add a test"   # people only, session login
+```
+
+`--task none` unlinks. `push` without a file reads stdin (no front-matter write-back); `--no-write-back` keeps the
+file untouched. Statuses: `draft`, `in_review`, `approved`, `changes_requested`, `in_progress`, `done`,
+`abandoned` (the review sets `approved` / `changes_requested`).
+
 ## Customers (CRM)
 
 Customers are the companies a workspace works for: tax details, contacts (one primary), an internal owner and a
