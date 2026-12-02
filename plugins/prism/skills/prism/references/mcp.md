@@ -109,6 +109,25 @@ Parameters marked * are required. Scope is the personal access token scope the t
 | `list_workflow_runs` | read | workspace_id, workflow_id*, status, limit | Runs, newest first, without steps |
 | `get_workflow_run` | read | run_id* | Run with the step trace (input, output, error), trigger_data, approval |
 
+### Plans (scope `read` / `plans:write`)
+
+`plan_id` accepts a full UUID, or an ID prefix or title looked up in `project_id`. Writes take an optional
+`base_revision` (default: the current one); a newer revision in Prism fails with `AGENT_PLAN_REVISION_CONFLICT`:
+re-read the plan with `get_plan`. This plugin keeps these writes on even in `--read-only` (`--write-toolsets plans`).
+There is no review tool: approving and requesting changes are for people.
+
+| Tool | Scope | Parameters | Use |
+|---|---|---|---|
+| `list_plans` | read | project_id, status, task_id, agent, review_pending, q, limit | Plans with status, version and step progress, newest first |
+| `get_plan` | read | plan_id*, project_id | Plan with body, steps (`n`, `text`, `done`), status, version, revision, last review and open comment threads |
+| `create_plan` | plans:write | project_id, title, body, template, task_id, status, source_repo, source_branch | Version 1; title defaults to the body's first heading; status `draft`, `in_review` or `in_progress` |
+| `update_plan` | plans:write | plan_id*, project_id, base_revision, title, body, task_id, status, source_repo, source_branch | A new body is a new version; `task_id: ""` unlinks |
+| `set_plan_status` | plans:write | plan_id*, project_id, status*, base_revision | `draft`, `in_review` (asks for review), `in_progress` (may need an approved version), `done`, `abandoned` |
+| `set_plan_step` | plans:write | plan_id*, project_id, n*, done*, base_revision | Checks or unchecks step `n` (1-based), no new version |
+| `list_plan_threads` | read | plan_id*, project_id, status (`open`, `resolved`) | Line comment threads: `line` (0-based, null when outdated), `line_text`, `comments` |
+| `reply_plan_thread` | plans:write | plan_id*, project_id, thread_id*, body*, mentions | Answers a reviewer's comment |
+| `resolve_plan_thread` | plans:write | plan_id*, project_id, thread_id*, reopen | Resolves (or reopens) a thread once addressed |
+
 ### Customers (CRM) and noticeboard
 
 `customer_id` accepts an ID, prefix, exact name or tax ID; `entry_id` an ID, prefix or exact title. Both are
@@ -158,15 +177,17 @@ runs, workflow connections, tokens and sessions, and raw API calls.
 | Flag | Effect |
 |---|---|
 | (none) | Read and write tools of every toolset, without the delete tools |
-| `--read-only` | Read tools only. This plugin registers the server this way |
-| `--toolsets a,b` | Only these groups: `context`, `projects`, `tasks`, `automations`, `workflows`, `sprints`, `meetings`, `notifications`, `search`, `activity`, `customers`, `noticeboard`, `roadmaps`, `github` |
+| `--read-only` | Read tools only. This plugin registers the server this way, plus `--write-toolsets plans` |
+| `--write-toolsets a,b` | With `--read-only`, keep the write (not delete) tools of these toolsets, e.g. `plans` |
+| `--toolsets a,b` | Only these groups: `context`, `projects`, `tasks`, `automations`, `workflows`, `sprints`, `meetings`, `notifications`, `search`, `activity`, `customers`, `noticeboard`, `roadmaps`, `github`, `plans` |
 | `--allow-destructive` | Also the delete tools. Not compatible with `--read-only` |
 
 `prism mcp tools [same flags]` lists what the server would register, with the kind and scope of each tool.
 
 ## Register the server in a client
 
-This plugin already registers `prism mcp serve --read-only` in Claude Code and Codex. To enable writes, register
+This plugin already registers `prism mcp serve --read-only --write-toolsets plans` in Claude Code and Codex
+(it needs a prism CLI with plans; older ones refuse the flag). To enable writes, register
 another server, or replace it, with the flags you want.
 
 ```bash
