@@ -253,7 +253,16 @@ prism plan create --template spec "Billing export"   # templates: prism plan tem
 prism plan pull 3f2a -O plan.prism.md         # a fresh copy (409 conflict: merge into it, then push)
 prism plan versions 3f2a; prism plan show 3f2a --version 2
 prism plan approve 3f2a | prism plan changes 3f2a -m "Add a test"   # people only, session login
+prism plan show 3f2a --lines                  # body with line numbers; stderr names the version they belong to
+prism plan comment list 3f2a [--status open|resolved|all]   # threads: line (1-based) or outdated, comments
+prism plan comment add 3f2a --line 12 --version 3 "Split this step"   # 409 if v3 is no longer current
+prism plan comment reply 3f2a <thread-id> "Done in v4"
+prism plan comment resolve 3f2a <thread-id>   # reopen to undo
 ```
+
+Line comments never change the plan's revision. When a new version is pushed, each thread follows its line; a
+thread whose line was changed or removed becomes `outdated` (it keeps the quoted line). `plan changes` may be sent
+without `-m` when the reviewer left open line comments on the current version.
 
 `--task none` unlinks. `push` without a file reads stdin (no front-matter write-back); `--no-write-back` keeps the
 file untouched. Statuses: `draft`, `in_review`, `approved`, `changes_requested`, `in_progress`, `done`,

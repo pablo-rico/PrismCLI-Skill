@@ -119,11 +119,14 @@ There is no review tool: approving and requesting changes are for people.
 | Tool | Scope | Parameters | Use |
 |---|---|---|---|
 | `list_plans` | read | project_id, status, task_id, agent, review_pending, q, limit | Plans with status, version and step progress, newest first |
-| `get_plan` | read | plan_id*, project_id | Plan with body, steps (`n`, `text`, `done`), status, version, revision, last review |
+| `get_plan` | read | plan_id*, project_id | Plan with body, steps (`n`, `text`, `done`), status, version, revision, last review and open comment threads |
 | `create_plan` | plans:write | project_id, title, body, template, task_id, status, source_repo, source_branch | Version 1; title defaults to the body's first heading; status `draft`, `in_review` or `in_progress` |
 | `update_plan` | plans:write | plan_id*, project_id, base_revision, title, body, task_id, status, source_repo, source_branch | A new body is a new version; `task_id: ""` unlinks |
 | `set_plan_status` | plans:write | plan_id*, project_id, status*, base_revision | `draft`, `in_review` (asks for review), `in_progress` (may need an approved version), `done`, `abandoned` |
 | `set_plan_step` | plans:write | plan_id*, project_id, n*, done*, base_revision | Checks or unchecks step `n` (1-based), no new version |
+| `list_plan_threads` | read | plan_id*, project_id, status (`open`, `resolved`) | Line comment threads: `line` (0-based, null when outdated), `line_text`, `comments` |
+| `reply_plan_thread` | plans:write | plan_id*, project_id, thread_id*, body*, mentions | Answers a reviewer's comment |
+| `resolve_plan_thread` | plans:write | plan_id*, project_id, thread_id*, reopen | Resolves (or reopens) a thread once addressed |
 
 ### Customers (CRM) and noticeboard
 

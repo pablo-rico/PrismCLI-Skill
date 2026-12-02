@@ -1,6 +1,6 @@
 {
   "name": "prism",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Teaches Codex to use Prism through the prism CLI and registers its MCP server (read-only, except saving agent plans)",
   "author": {
     "name": "MisoncoTech",
